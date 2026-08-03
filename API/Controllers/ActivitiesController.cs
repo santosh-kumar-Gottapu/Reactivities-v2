@@ -3,6 +3,8 @@ using Domain;
 using Microsoft.AspNetCore.Mvc;
 using Application.Activities.Queries;
 using Application.Activities.Commands;
+using Application.Activities.DTOs;
+using Application.Core;
 
 namespace API.Controllers;
 
@@ -18,22 +20,30 @@ public class ActivitiesController : BaseApiController
     [HttpGet("{id}")]
     public async Task<ActionResult<Activity>> GetActivityDetail(string id)
     {
-        return await Mediator.Send(new GetActivityDetails.Query { Id = id });
-
+        Result<Activity> result = await Mediator.Send(new GetActivityDetails.Query { Id = id });
+        if (!result.IsSuccess && result.Code == 404)
+        {
+            return NotFound();
+        }
+        if (result.IsSuccess && result.Value != null)
+        {
+            return result.Value;
+        }
+        return BadRequest(result.Error);
     }
 
     [HttpPost]
-    public async Task<ActionResult<string>> CreateActivity(Activity activity)
+    public async Task<ActionResult<string>> CreateActivity(CreateActivityDto activityDto)
     {
-        var command = new CreateActivity.Command { Activity = activity };
+        var command = new CreateActivity.Command { ActivityDto = activityDto };
         return await Mediator.Send(command);
     }
 
     [HttpPut]
-    public async Task<ActionResult> EditActivity(Activity activity)
+    public async Task<ActionResult> EditActivity(EditActivityDto activityDto)
     {
-        await Mediator.Send(new EditActivity.Command { Activity = activity });
-        return NoContent();
+        await Mediator.Send(new EditActivity.Command { ActivityDto = activityDto });
+        return Ok();
     }
 
     [HttpDelete("{id}")]

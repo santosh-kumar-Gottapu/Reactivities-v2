@@ -1,6 +1,6 @@
 
+using Application.Activities.DTOs;
 using AutoMapper;
-using Domain;
 using MediatR;
 using Persistence;
 
@@ -11,15 +11,17 @@ public class EditActivity
 {
     public class Command : IRequest
     {
-        public required Activity Activity { get; set; }
+        public required EditActivityDto ActivityDto { get; set; }
+        // public EditActivityDto ActivityDto { get; internal set; }
     }
     public class Handler(AppDbContext Context, IMapper mapper) : IRequestHandler<Command>
     {
 
         public async Task Handle(Command request, CancellationToken cancellationToken)
         {
-            var activity = await Context.Activities.FindAsync([request.Activity.Id], cancellationToken) ?? throw new Exception("Cannot find activity");
-            mapper.Map(request.Activity, activity);
+            var activity = await Context.Activities.FindAsync([request.ActivityDto.Id], cancellationToken)
+                ?? throw new Exception("Cannot find activity");
+            mapper.Map(request.ActivityDto, activity);
             await Context.SaveChangesAsync(cancellationToken);
         }
     }

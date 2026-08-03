@@ -1,7 +1,9 @@
 
 using Persistence;
 using Application.Core;
+using API.Middleware;
 using Microsoft.EntityFrameworkCore;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,14 +16,16 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
 });
 
 builder.Services.AddCors();
-builder.Services.AddMediatR(x=>x.RegisterServicesFromAssemblyContaining<Application.Activities.Queries.GetActivityList.Handler>());
+builder.Services.AddMediatR(x=>{x.RegisterServicesFromAssemblyContaining<Application.Activities.Queries.GetActivityList.Handler>();
+x.AddOpenBehavior(typeof(ValidationBehavior<,>));
+});
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<MappingProfiles>());
-
-
+builder.Services.AddValidatorsFromAssemblyContaining<Application.Activities.Validators.CreateActivityValidators>();
+builder.Services.AddTransient<ExceptionMiddleware>();
 // builder.Services.AddOpenApi();
 
 var app = builder.Build();
-
+app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors(x=>x.AllowAnyHeader().AllowAnyMethod().WithOrigins("http://localhost:3000", "https://localhost:3000"));
 
 // Configure the HTTP request pipeline.
